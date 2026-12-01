@@ -1,0 +1,78 @@
+# Hospital Management System - project environment
+# Same engines/versions as the course lab (advdb-lab), but with its OWN
+# project name and volumes, so "docker compose down -v" here never touches
+# the shared lab data.
+#
+#   docker compose up -d                 # PostgreSQL (loads sql/ files on first start)
+#   docker compose --profile doc up -d   # + MongoDB   (Part B)
+#   docker compose down -v               # stop AND wipe this project's data
+
+name: hospital-project
+
+services:
+  postgres:
+    image: postgres:18
+    container_name: hospital-postgres
+    environment:
+      POSTGRES_USER: student
+      POSTGRES_PASSWORD: student
+      POSTGRES_DB: advdb
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+      # init.sql runs ONCE on first startup (empty volume) and loads the sql/ files
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./sql:/sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U student -d advdb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  mongo:
+    image: mongo:8
+    profiles: ["doc"]
+    container_name: hospital-mongo
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: student
+      MONGO_INITDB_ROOT_PASSWORD: student
+    ports:
+      - "27018:27017"
+    volumes:
+      - mongodata:/data/db
+    restart: unless-stopped
+
+  neo4j:
+    image: neo4j:5
+    profiles: ["graph"]
+    container_name: hospital-neo4j
+    environment:
+      NEO4J_AUTH: neo4j/studentpw
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    volumes:
+      - neo4jdata:/data
+    restart: unless-stopped
+
+  cassandra:
+    image: cassandra:5
+    profiles: ["column"]
+    container_name: hospital-cassandra
+    environment:
+      CASSANDRA_CLUSTER_NAME: advdb-cluster
+      MAX_HEAP_SIZE: 1G
+      HEAP_NEWSIZE: 256M
+    ports:
+      - "9042:9042"
+    volumes:
+      - cassandradata:/var/lib/cassandra
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  mongodata:
+  neo4jdata:
+  cassandradata:
