@@ -1,0 +1,44 @@
+Part 1 – PostgreSQL
+1. Object-relational database design
+
+We chose PostgreSQL because it supports relational tables and object-relational features. We used a composite type for addresses to group address information, arrays to store multiple phone numbers and allergies, and inheritance to share common information between doctors, nurses, and staff. This makes the database more organized and reduces repeated data.
+
+2. Tables and relationships
+We created tables for patients, doctors, nurses, departments, appointments, medications, and prescriptions. We chose this structure because hospital information is connected. For example, an appointment connects a patient with a doctor, while a prescription connects a patient with medication.
+
+3. Constraints and indexes
+We used primary keys, foreign keys, UNIQUE constraints, and CHECK constraints to protect data and prevent invalid information. We also created a partial unique index to prevent the same doctor from having two active appointments at the same time.
+
+4. Functions
+We created functions to calculate a patient's age and count a doctor's appointments. We chose functions because they allow us to reuse SQL operations and avoid writing the same logic repeatedly.
+
+5. Triggers
+We used triggers to automatically record appointment changes in the audit log and update medication stock when a prescription is inserted. We chose triggers because these actions should happen automatically without requiring the user to execute extra commands.
+
+6. Stored procedures
+We created procedures to book and cancel appointments. We chose them because they keep important operations in one place and allow us to validate information before changing the database.
+
+7. Transaction safety
+We used SELECT FOR UPDATE when booking appointments to lock the doctor's row while checking the appointment time. We also used a unique partial index to prevent double booking. This helps protect the database when multiple users try to book appointments at the same time.
+
+8. Views and materialized views
+We created a normal view to display upcoming appointments and a materialized view to store doctor statistics. We chose them because they make important information easier to access without rewriting complex queries every time.
+
+9. Security
+We created different roles for reading, writing, and administration. We also used permissions and Row-Level Security (RLS) to control access to appointment information. We chose this approach to protect hospital data and give users different access levels.
+
+Part 2 – MongoDB
+
+1. Choosing MongoDB
+We chose MongoDB to store patient medical records because this information contains nested and flexible data, such as visits, symptoms, diagnoses, treatments, and medical tests. MongoDB allows us to store related information together in one document.
+
+2. Native document model
+We created one document for each patient and stored their visits inside an array. Each visit contains an embedded doctor document, symptoms, diagnosis, treatment, and tests. We chose this model because all medical information related to one patient can be retrieved together without using many tables and JOINs.
+
+3. Indexes
+We created indexes on patient ID, patient name, and visit diagnosis. We chose indexes to make searching for patients and their medical information faster. We also made patient ID unique to avoid duplicate patient records.
+
+4. MongoDB queries
+We created five queries to display all patients, find patients by diagnosis, find patients treated by a specific doctor, search by symptoms, and count visits using aggregation. We chose these queries because they demonstrate how MongoDB can retrieve and analyze useful hospital information.
+Short conclusion for the defense
+We chose PostgreSQL for the main hospital data because it provides relationships, constraints, security, and transaction management. We chose MongoDB for patient medical records because it handles nested and flexible information naturally. We use both databases because each one is suitable for a different part of our hospital system.
