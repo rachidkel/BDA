@@ -1,4 +1,5 @@
 
+
 DROP TABLE IF EXISTS audit_log, prescription, appointment, medication,
                      patient, nurse, doctor, staff, department CASCADE;
 DROP TYPE  IF EXISTS address_type CASCADE;
@@ -45,8 +46,8 @@ CREATE TABLE patient (
     birth_date  DATE NOT NULL CHECK (birth_date <= CURRENT_DATE),
     gender      CHAR(1) NOT NULL CHECK (gender IN ('M', 'F')),
     address     address_type,
-    phones      TEXT[] NOT NULL DEFAULT '{}',   -- array column
-    allergies   TEXT[] NOT NULL DEFAULT '{}'    -- array column
+    phones      TEXT[] NOT NULL DEFAULT '{}',  
+    allergies   TEXT[] NOT NULL DEFAULT '{}'    
 );
 
 
@@ -57,7 +58,10 @@ CREATE TABLE appointment (
     appt_time  TIMESTAMP NOT NULL,
     reason     TEXT,
     status     VARCHAR(10) NOT NULL DEFAULT 'booked'
-               CHECK (status IN ('booked', 'done', 'cancelled'))
+               CHECK (status IN ('booked', 'done', 'cancelled')),
+    CONSTRAINT appointment_slot_grid
+        CHECK (EXTRACT(minute FROM appt_time)::int IN (0, 30)
+               AND EXTRACT(second FROM appt_time) = 0)
 );
 
 CREATE UNIQUE INDEX uq_doctor_slot
@@ -109,11 +113,12 @@ INSERT INTO patient (full_name, national_id, birth_date, gender, address, phones
     ('Lina Zerrouki', '100000000000004', '1970-12-25', 'F', ROW('4 Rue D', 'Constantine', '25000')::address_type, ARRAY['0770000005'],               ARRAY['aspirin']),
     ('Walid Meziane', '100000000000005', '2000-06-18', 'M', ROW('5 Rue E', 'Constantine', '25000')::address_type, ARRAY[]::TEXT[],                    ARRAY[]::TEXT[]);
 
+
 INSERT INTO medication (name, stock) VALUES
-    ('Paracetamol', 200),
+    ('Paracetamol', 180),
     ('Amoxicillin', 100),
     ('Ibuprofen',   150),
-    ('Aspirin',      80);
+    ('Aspirin',      50);
 
 
 INSERT INTO appointment (patient_id, doctor_id, appt_time, reason, status) VALUES

@@ -1,5 +1,6 @@
 
-CREATE OR REPLACE VIEW v_upcoming_appointments AS
+CREATE OR REPLACE VIEW v_upcoming_appointments
+WITH (security_invoker = true) AS
 SELECT a.appt_id,
        p.full_name  AS patient,
        d.full_name  AS doctor,
@@ -12,7 +13,6 @@ JOIN doctor  d ON d.staff_id   = a.doctor_id
 WHERE a.status = 'booked'
   AND a.appt_time >= now()
 ORDER BY a.appt_time;
-
 
 
 DROP MATERIALIZED VIEW IF EXISTS mv_doctor_stats;

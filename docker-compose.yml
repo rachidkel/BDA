@@ -21,9 +21,11 @@ services:
       - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql
-      # init.sql runs ONCE on first startup (empty volume) and loads the sql/ files
+      
+      
       - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
       - ./sql:/sql:ro
+      - ./tests:/tests:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U student -d advdb"]
       interval: 10s
