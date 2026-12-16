@@ -1,4 +1,11 @@
-
+-- =====================================================================
+-- part_c.sql  --  Component C: performance & tuning study
+--
+-- Run AFTER the database is built (the volume is loaded by docker/init.sql -> volume.sql):
+--   docker exec hospital-postgres psql -U student -d advdb -f /sql/part_c.sql
+-- Re-runnable: step 0 removes the tuning indexes so the "before" is always real.
+-- Write the output to a file (UTF-8!) with:  ... > doc/part_c_output.txt   (cmd.exe / bash)
+-- =====================================================================
 \set ON_ERROR_STOP on
 \timing off
 
@@ -8,6 +15,10 @@ DROP INDEX IF EXISTS idx_patient_allergies_gin;
 VACUUM (ANALYZE) appointment;
 VACUUM (ANALYZE) prescription;
 VACUUM (ANALYZE) patient;
+
+-- Pick a real patient (the 1234th one) instead of hard-coding an id: ids may have gaps.
+SELECT patient_id AS pid FROM patient ORDER BY patient_id OFFSET 1233 LIMIT 1 \gset
+\echo 'Test patient id used by Q1 and Q2:' :pid
 
 \echo
 \echo '============================================================'
@@ -20,7 +31,13 @@ UNION ALL SELECT 'appointment',  count(*) FROM appointment
 UNION ALL SELECT 'prescription', count(*) FROM prescription
 ORDER BY table_name;
 
-
+-- ---------------------------------------------------------------------
+-- The three representative queries
+--   Q1  history of one patient          -> B-tree  appointment(patient_id, appt_time DESC)
+--   Q2  drugs prescribed to one patient -> B-tree on the join key prescription(appt_id)
+--                                          (a foreign key is NOT indexed automatically)
+--   Q3  patients with an allergy        -> GIN     patient(allergies)   (array containment)
+-- ---------------------------------------------------------------------
 
 \echo
 \echo '============================================================'
@@ -31,7 +48,7 @@ ORDER BY table_name;
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT appt_id, doctor_id, appt_time, status
 FROM appointment
-WHERE patient_id = 1234
+WHERE patient_id = :pid
 ORDER BY appt_time DESC
 LIMIT 20;
 
@@ -41,7 +58,7 @@ SELECT a.appt_time::date AS day, m.name, p.dosage, p.quantity
 FROM appointment a
 JOIN prescription p ON p.appt_id = a.appt_id
 JOIN medication  m ON m.med_id  = p.med_id
-WHERE a.patient_id = 1234
+WHERE a.patient_id = :pid
 ORDER BY a.appt_time DESC;
 
 \echo '--- Q3: patients allergic to penicillin (array containment)'
@@ -55,7 +72,8 @@ BEGIN;
 ALTER TABLE appointment DISABLE TRIGGER trg_audit_appointment;
 EXPLAIN (ANALYZE)
 INSERT INTO appointment (patient_id, doctor_id, appt_time, reason, status)
-SELECT 1 + (g % 1000), (SELECT min(staff_id) FROM doctor),
+SELECT ((SELECT array_agg(patient_id ORDER BY patient_id) FROM (SELECT patient_id FROM patient ORDER BY patient_id LIMIT 1000) s))[1 + (g % 1000)],
+       (SELECT min(staff_id) FROM doctor),
        TIMESTAMP '2040-01-01 08:00:00' + g * INTERVAL '30 minutes', 'bench', 'done'
 FROM generate_series(1, 100000) g;
 ROLLBACK;
@@ -80,7 +98,7 @@ ANALYZE patient;
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT appt_id, doctor_id, appt_time, status
 FROM appointment
-WHERE patient_id = 1234
+WHERE patient_id = :pid
 ORDER BY appt_time DESC
 LIMIT 20;
 
@@ -90,7 +108,7 @@ SELECT a.appt_time::date AS day, m.name, p.dosage, p.quantity
 FROM appointment a
 JOIN prescription p ON p.appt_id = a.appt_id
 JOIN medication  m ON m.med_id  = p.med_id
-WHERE a.patient_id = 1234
+WHERE a.patient_id = :pid
 ORDER BY a.appt_time DESC;
 
 \echo '--- Q3'
@@ -104,7 +122,8 @@ BEGIN;
 ALTER TABLE appointment DISABLE TRIGGER trg_audit_appointment;
 EXPLAIN (ANALYZE)
 INSERT INTO appointment (patient_id, doctor_id, appt_time, reason, status)
-SELECT 1 + (g % 1000), (SELECT min(staff_id) FROM doctor),
+SELECT ((SELECT array_agg(patient_id ORDER BY patient_id) FROM (SELECT patient_id FROM patient ORDER BY patient_id LIMIT 1000) s))[1 + (g % 1000)],
+       (SELECT min(staff_id) FROM doctor),
        TIMESTAMP '2040-01-01 08:00:00' + g * INTERVAL '30 minutes', 'bench', 'done'
 FROM generate_series(1, 100000) g;
 ROLLBACK;
